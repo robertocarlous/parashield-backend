@@ -205,15 +205,14 @@ export class OracleWorker {
     );
   }
 
-  private async fetchWithRetry<T>(fetchFn: () => Promise<T>): Promise<T | null> {
+  private async fetchWithRetry(
+    fetchFn: () => Promise<OracleReading>,
+  ): Promise<OracleReading | null> {
     try {
       const reading = await fetchFn();
-      const res = reading as any;
-      if (res && 'key' in res) {
-        this.logger.log(
-          `Primary fetch succeeded: key=${res.key} value=${res.value} confidence=${res.confidence}`,
-        );
-      }
+      this.logger.log(
+        `Primary fetch succeeded: key=${reading.key} value=${reading.value} confidence=${reading.confidence}`,
+      );
       return reading;
     } catch (err) {
       this.logger.warn(`Primary fetch failed — retrying once in ${this.retryDelayMs / 1000}s`, err);
@@ -221,10 +220,7 @@ export class OracleWorker {
 
       try {
         const reading = await fetchFn();
-        const res = reading as any;
-        if (res && 'key' in res) {
-          this.logger.log(`Retry succeeded: key=${res.key} value=${res.value}`);
-        }
+        this.logger.log(`Retry succeeded: key=${reading.key} value=${reading.value}`);
         return reading;
       } catch (retryErr) {
         this.logger.error('Both fetch attempts failed', retryErr);
